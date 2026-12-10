@@ -20,9 +20,10 @@ RUN chown ems:ems app.jar
 
 USER ems
 ENV SPRING_PROFILES_ACTIVE=prod
+ENV JAVA_OPTS="-XX:+UseSerialGC -Xms128m -Xmx280m -XX:MaxMetaspaceSize=128m"
 EXPOSE 8080
 
-HEALTHCHECK --interval=30s --timeout=5s --start-period=30s --retries=3 \
+HEALTHCHECK --interval=30s --timeout=5s --start-period=45s --retries=3 \
     CMD sh -c 'curl -fsS "http://localhost:${PORT:-8080}/api/health" || exit 1'
 
-ENTRYPOINT ["java", "-jar", "/app/app.jar"]
+ENTRYPOINT ["sh", "-c", "exec java ${JAVA_OPTS} -jar /app/app.jar"]

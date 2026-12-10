@@ -170,7 +170,43 @@ DELETE FROM departments WHERE name = @department_name;
 
 Start MySQL and the backend before sending the Postman requests.
 
-## Deployment (Docker Compose)
+## Deployment (Free-Tier Cloud: Vercel + Render + TiDB Cloud Starter)
+
+- **Frontend**: Vercel (Hobby plan — non-commercial free tier, 100 GB bandwidth/month, hard caps with no auto-billing)
+- **Backend**: Render Free Web Service (Docker, 512 MB RAM, 0.1 CPU, 750 instance hrs/month, sleeps after 15 min idle with ~30–60s cold start)
+- **Database**: TiDB Cloud Starter (MySQL-compatible, up to 5 GiB row storage and 50M RUs/month per instance on the free allowance, TLS required on port `4000`)
+
+### 1. Database (TiDB Cloud Starter)
+1. Create a free **Starter** cluster in TiDB Cloud (no credit card required).
+2. Create a database named `employee_management_db` (or use `test`) and generate a database password in the cluster **Connect** dialog.
+3. Note the **Host** (`gateway01.<region>.prod.aws.tidbcloud.com`), **Port** (`4000`), and **User** (`<prefix>.root` or dedicated app user).
+
+### 2. Backend (Render Free Web Service)
+1. In Render, create a **New Blueprint** (uses [render.yaml](render.yaml) locked to `plan: free`) or **New Web Service → Docker** with **Root Directory** set to `backend`.
+2. Configure environment variables in Render (never commit credentials):
+   - `SPRING_PROFILES_ACTIVE=prod`
+   - `DDL_AUTO=validate`
+   - `FLYWAY_ENABLED=true`
+   - `DB_HOST=<your-tidb-host>`
+   - `DB_PORT=4000`
+   - `DB_NAME=employee_management_db`
+   - `DB_SSL_MODE=VERIFY_IDENTITY`
+   - `DB_ALLOW_PUBLIC_KEY_RETRIEVAL=false`
+   - `DB_USERNAME=<your-tidb-user>`
+   - `DB_PASSWORD=<your-tidb-password>`
+   - `JWT_SECRET=<64-char hex secret from openssl rand -hex 32>`
+   - `ATTENDANCE_ZONE=UTC`
+   - `FRONTEND_ORIGINS=https://<your-vercel-app>.vercel.app,https://*.vercel.app`
+3. Verify `https://<your-render-service>.onrender.com/api/health` returns `{"status":"UP"}`.
+
+### 3. Frontend (Vercel Hobby)
+1. Import `Santosh4512/Employee-Management-System` in Vercel with **Root Directory** set to `frontend` and framework **Vite**.
+2. Add environment variables in Vercel:
+   - `VITE_API_URL=https://<your-render-service>.onrender.com/api`
+   - `VITE_ATTENDANCE_ZONE=UTC`
+3. Deploy, then update `FRONTEND_ORIGINS` in Render with your exact Vercel URL.
+
+## Local Docker Compose
 
 1. Copy `.env.example` to `.env` and fill in strong passwords and a 32+ character `JWT_SECRET` (e.g., `openssl rand -hex 32`):
 

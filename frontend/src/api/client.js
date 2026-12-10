@@ -4,6 +4,7 @@ const apiBaseUrl = (import.meta.env.VITE_API_URL || 'http://localhost:8080/api')
 
 const api = axios.create({
   baseURL: apiBaseUrl,
+  timeout: 65000,
   headers: { 'Content-Type': 'application/json' },
 })
 
@@ -30,6 +31,9 @@ api.interceptors.response.use(
 )
 
 export function getErrorMessage(error) {
+  if (error.code === 'ECONNABORTED' || (!error.response && error.message === 'Network Error')) {
+    return 'Unable to reach the server. If the backend is waking up from idle sleep, please wait a moment and try again.'
+  }
   return error.response?.data?.message || 'Something went wrong. Please try again.'
 }
 

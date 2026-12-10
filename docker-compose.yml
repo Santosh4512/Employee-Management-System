@@ -29,7 +29,7 @@ services:
     environment:
       SPRING_PROFILES_ACTIVE: prod
       DDL_AUTO: validate
-      DB_URL: jdbc:mysql://mysql:3306/${MYSQL_DATABASE:-employee_management_db}
+      DB_URL: jdbc:mysql://mysql:3306/${MYSQL_DATABASE:-employee_management_db}?allowPublicKeyRetrieval=true&serverTimezone=UTC
       DB_USERNAME: ${DB_USERNAME:-ems_user}
       DB_PASSWORD: ${DB_PASSWORD:?Set DB_PASSWORD in .env}
       JWT_SECRET: ${JWT_SECRET:?Set a 32+ character JWT_SECRET in .env}
