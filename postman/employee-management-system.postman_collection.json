@@ -1,0 +1,324 @@
+{
+  "info": {
+    "name": "Employee Management System",
+    "description": "Auth, employee, department, and attendance API checks. Run requests in the documented order; tokens and created IDs are saved as collection variables.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "http://localhost:8080" },
+    { "key": "testEmail", "value": "" },
+    { "key": "testPassword", "value": "" },
+    { "key": "employeeEmail", "value": "" },
+    { "key": "employeePassword", "value": "" },
+    { "key": "accessToken", "value": "" },
+    { "key": "adminToken", "value": "" },
+    { "key": "employeeToken", "value": "" },
+    { "key": "departmentId", "value": "" },
+    { "key": "employeeId", "value": "" },
+    { "key": "attendanceDate", "value": "" }
+  ],
+  "item": [
+    {
+      "name": "Authentication",
+      "item": [
+        {
+          "name": "Register bootstrap account",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"email\": \"{{testEmail}}\",\n  \"password\": \"{{testPassword}}\"\n}", "options": { "raw": { "language": "json" } } },
+            "url": "{{baseUrl}}/api/auth/register"
+          }
+        },
+        {
+          "name": "Login bootstrap account",
+          "event": [{
+            "listen": "test",
+            "script": {
+              "type": "text/javascript",
+              "exec": [
+                "pm.test('Login succeeded', () => pm.response.to.have.status(200));",
+                "pm.collectionVariables.set('accessToken', pm.response.json().accessToken);"
+              ]
+            }
+          }],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"email\": \"{{testEmail}}\",\n  \"password\": \"{{testPassword}}\"\n}", "options": { "raw": { "language": "json" } } },
+            "url": "{{baseUrl}}/api/auth/login"
+          }
+        },
+        {
+          "name": "Logout",
+          "request": {
+            "method": "POST",
+            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{accessToken}}", "type": "string" }] },
+            "url": "{{baseUrl}}/api/auth/logout"
+          }
+        },
+        {
+          "name": "Login as ADMIN after database promotion",
+          "event": [{
+            "listen": "test",
+            "script": {
+              "type": "text/javascript",
+              "exec": [
+                "pm.test('Admin login succeeded', () => pm.response.to.have.status(200));",
+                "pm.test('Account has ADMIN role', () => pm.expect(pm.response.json().user.role).to.eql('ADMIN'));",
+                "pm.collectionVariables.set('adminToken', pm.response.json().accessToken);"
+              ]
+            }
+          }],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"email\": \"{{testEmail}}\",\n  \"password\": \"{{testPassword}}\"\n}", "options": { "raw": { "language": "json" } } },
+            "url": "{{baseUrl}}/api/auth/login"
+          }
+        },
+        {
+          "name": "Register linked employee account",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"email\": \"{{employeeEmail}}\",\n  \"password\": \"{{employeePassword}}\"\n}", "options": { "raw": { "language": "json" } } },
+            "url": "{{baseUrl}}/api/auth/register"
+          }
+        },
+        {
+          "name": "Login as EMPLOYEE",
+          "event": [{
+            "listen": "test",
+            "script": {
+              "type": "text/javascript",
+              "exec": [
+                "pm.test('Employee login succeeded', () => pm.response.to.have.status(200));",
+                "pm.test('Account has EMPLOYEE role', () => pm.expect(pm.response.json().user.role).to.eql('EMPLOYEE'));",
+                "pm.collectionVariables.set('employeeToken', pm.response.json().accessToken);"
+              ]
+            }
+          }],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"email\": \"{{employeeEmail}}\",\n  \"password\": \"{{employeePassword}}\"\n}", "options": { "raw": { "language": "json" } } },
+            "url": "{{baseUrl}}/api/auth/login"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Departments",
+      "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{adminToken}}", "type": "string" }] },
+      "item": [
+        {
+          "name": "Create department",
+          "event": [{
+            "listen": "test",
+            "script": {
+              "type": "text/javascript",
+              "exec": [
+                "pm.test('Created department', () => pm.response.to.have.status(201));",
+                "pm.collectionVariables.set('departmentId', pm.response.json().id);"
+              ]
+            }
+          }],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"name\": \"Engineering\",\n  \"description\": \"Product development\"\n}", "options": { "raw": { "language": "json" } } },
+            "url": "{{baseUrl}}/api/departments"
+          }
+        },
+        {
+          "name": "List departments",
+          "request": { "method": "GET", "url": "{{baseUrl}}/api/departments" }
+        },
+        {
+          "name": "Get department",
+          "request": { "method": "GET", "url": "{{baseUrl}}/api/departments/{{departmentId}}" }
+        },
+        {
+          "name": "Update department",
+          "request": {
+            "method": "PUT",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"name\": \"Engineering\",\n  \"description\": \"Software engineering\"\n}", "options": { "raw": { "language": "json" } } },
+            "url": "{{baseUrl}}/api/departments/{{departmentId}}"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Employees",
+      "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{adminToken}}", "type": "string" }] },
+      "item": [
+        {
+          "name": "Create employee",
+          "event": [{
+            "listen": "test",
+            "script": {
+              "type": "text/javascript",
+              "exec": [
+                "pm.test('Created employee', () => pm.response.to.have.status(201));",
+                "pm.collectionVariables.set('employeeId', pm.response.json().id);"
+              ]
+            }
+          }],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"firstName\": \"Jane\",\n  \"lastName\": \"Doe\",\n  \"email\": \"{{employeeEmail}}\",\n  \"phone\": \"+1-555-0100\",\n  \"jobTitle\": \"Software Engineer\",\n  \"hireDate\": \"2024-01-15\",\n  \"departmentId\": {{departmentId}}\n}", "options": { "raw": { "language": "json" } } },
+            "url": "{{baseUrl}}/api/employees"
+          }
+        },
+        {
+          "name": "Search and filter employees",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/api/employees?search=Jane&departmentId={{departmentId}}&page=0&size=10&sort=lastName,asc",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "employees"],
+              "query": [
+                { "key": "search", "value": "Jane" },
+                { "key": "departmentId", "value": "{{departmentId}}" },
+                { "key": "page", "value": "0" },
+                { "key": "size", "value": "10" },
+                { "key": "sort", "value": "lastName,asc" }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Get employee",
+          "request": { "method": "GET", "url": "{{baseUrl}}/api/employees/{{employeeId}}" }
+        },
+        {
+          "name": "Update employee",
+          "request": {
+            "method": "PUT",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"firstName\": \"Jane\",\n  \"lastName\": \"Doe-Smith\",\n  \"email\": \"{{employeeEmail}}\",\n  \"phone\": \"+1-555-0101\",\n  \"jobTitle\": \"Senior Software Engineer\",\n  \"hireDate\": \"2024-01-15\",\n  \"departmentId\": {{departmentId}}\n}", "options": { "raw": { "language": "json" } } },
+            "url": "{{baseUrl}}/api/employees/{{employeeId}}"
+          }
+        },
+        {
+          "name": "Deactivate employee",
+          "request": {
+            "method": "PATCH",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"active\": false\n}", "options": { "raw": { "language": "json" } } },
+            "url": "{{baseUrl}}/api/employees/{{employeeId}}/active"
+          }
+        },
+        {
+          "name": "List department employees",
+          "request": { "method": "GET", "url": "{{baseUrl}}/api/departments/{{departmentId}}/employees?page=0&size=10&sort=lastName,asc" }
+        }
+      ]
+    },
+    {
+      "name": "Attendance - EMPLOYEE",
+      "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{employeeToken}}", "type": "string" }] },
+      "item": [
+        {
+          "name": "Check in",
+          "event": [{
+            "listen": "test",
+            "script": {
+              "type": "text/javascript",
+              "exec": [
+                "pm.test('Check-in created', () => pm.response.to.have.status(201));",
+                "pm.collectionVariables.set('attendanceDate', pm.response.json().attendanceDate);"
+              ]
+            }
+          }],
+          "request": { "method": "POST", "url": "{{baseUrl}}/api/attendance/check-in" }
+        },
+        {
+          "name": "My attendance history",
+          "request": { "method": "GET", "url": "{{baseUrl}}/api/attendance/me?page=0&size=20" }
+        },
+        {
+          "name": "My monthly report",
+          "event": [{
+            "listen": "prerequest",
+            "script": {
+              "type": "text/javascript",
+              "exec": [
+                "const now = new Date();",
+                "pm.variables.set('reportYear', String(now.getUTCFullYear()));",
+                "pm.variables.set('reportMonth', String(now.getUTCMonth() + 1));"
+              ]
+            }
+          }],
+          "request": { "method": "GET", "url": "{{baseUrl}}/api/attendance/me/monthly?year={{reportYear}}&month={{reportMonth}}" }
+        },
+        {
+          "name": "Check out",
+          "request": { "method": "PATCH", "url": "{{baseUrl}}/api/attendance/check-out" }
+        }
+      ]
+    },
+    {
+      "name": "Attendance - ADMIN",
+      "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{adminToken}}", "type": "string" }] },
+      "item": [
+        {
+          "name": "Daily attendance records",
+          "request": { "method": "GET", "url": "{{baseUrl}}/api/attendance/daily?date={{attendanceDate}}" }
+        },
+        {
+          "name": "Employee attendance history",
+          "request": { "method": "GET", "url": "{{baseUrl}}/api/attendance/employees/{{employeeId}}" }
+        },
+        {
+          "name": "Monthly attendance report",
+          "event": [{
+            "listen": "prerequest",
+            "script": {
+              "type": "text/javascript",
+              "exec": [
+                "const now = new Date();",
+                "pm.variables.set('reportYear', String(now.getUTCFullYear()));",
+                "pm.variables.set('reportMonth', String(now.getUTCMonth() + 1));"
+              ]
+            }
+          }],
+          "request": { "method": "GET", "url": "{{baseUrl}}/api/attendance/reports/monthly?year={{reportYear}}&month={{reportMonth}}" }
+        }
+      ]
+    },
+    {
+      "name": "Dashboard - ADMIN",
+      "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{adminToken}}", "type": "string" }] },
+      "item": [
+        {
+          "name": "Dashboard summary",
+          "request": { "method": "GET", "url": "{{baseUrl}}/api/dashboard" }
+        }
+      ]
+    },
+    {
+      "name": "Retention checks",
+      "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{adminToken}}", "type": "string" }] },
+      "item": [
+        {
+          "name": "Hard delete is blocked when attendance history exists",
+          "event": [{
+            "listen": "test",
+            "script": {
+              "type": "text/javascript",
+              "exec": [
+                "pm.test('Employee history is retained', () => pm.response.to.have.status(409));"
+              ]
+            }
+          }],
+          "request": { "method": "DELETE", "url": "{{baseUrl}}/api/employees/{{employeeId}}" }
+        }
+      ]
+    }
+  ]
+}
